@@ -1,0 +1,5 @@
+# Add this site to the existing public Caddy configuration. The `study247live`
+# service must share a Docker network with the existing Caddy service.
+study247live.com {
+	reverse_proxy study247live:8080
+}

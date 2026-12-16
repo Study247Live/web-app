@@ -1,0 +1,17 @@
+# Merge this service into the existing Docker Compose project so it shares the
+# default network with the public Caddy service.
+services:
+  study247live:
+    image: study247live:${STUDY247LIVE_VERSION:-latest}
+    restart: unless-stopped
+    init: true
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /config:size=1m,mode=0700,uid=1000,gid=1000
+      - /data:size=1m,mode=0700,uid=1000,gid=1000
+    expose:
+      - "8080"
