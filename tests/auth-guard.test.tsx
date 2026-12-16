@@ -10,17 +10,15 @@ const base: AuthContextValue = {
   isLoading: false,
   status: "unauthenticated",
   user: null,
-  roles: [],
   error: null,
   login: vi.fn(),
   register: vi.fn(),
   logout: vi.fn(),
   refreshSession: vi.fn(),
   getAccessToken: vi.fn(),
+  handleUnauthorized: vi.fn(),
   changePassword: vi.fn(),
   manageAccount: vi.fn(),
-  hasRole: () => false,
-  hasAnyRole: () => false,
 };
 
 describe("AuthGuard", () => {

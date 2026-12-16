@@ -36,7 +36,6 @@ function Probe() {
       <button onClick={() => void auth.login("/profile/")}>login</button>
       <button onClick={() => void auth.register()}>register</button>
       <button onClick={() => void auth.logout()}>logout</button>
-      <span>{auth.hasRole("student") ? "student-role" : "no-role"}</span>
     </div>
   );
 }
@@ -71,7 +70,7 @@ describe("AuthProvider", () => {
     expect(await screen.findByText("error")).toBeInTheDocument();
   });
 
-  it("maps authenticated claims and roles", async () => {
+  it("maps authenticated identity claims", async () => {
     adapter.authenticated = true;
     adapter.token = "secret";
     adapter.tokenParsed = {
@@ -79,7 +78,6 @@ describe("AuthProvider", () => {
       iss: "issuer",
       preferred_username: "ada",
       name: "Ada Lovelace",
-      realm_access: { roles: ["student"] },
     };
     initialize.mockResolvedValue(true);
     render(
@@ -89,7 +87,6 @@ describe("AuthProvider", () => {
     );
     expect(await screen.findByText("authenticated")).toBeInTheDocument();
     expect(screen.getByText("Ada Lovelace")).toBeInTheDocument();
-    expect(screen.getByText("student-role")).toBeInTheDocument();
   });
 
   it("does not report an authenticated session without valid identity claims", async () => {

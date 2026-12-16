@@ -24,7 +24,7 @@ describe("authenticated API client", () => {
   it("adds the API prefix, serializes queries, and unwraps data", async () => {
     const fetchMock = vi.fn(() =>
       Promise.resolve(
-        new Response(envelope({ id: "course-1" }), {
+        new Response(envelope({ id: "user-1" }), {
           status: 200,
           headers: { "content-type": "application/json" },
         }),
@@ -32,14 +32,12 @@ describe("authenticated API client", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
     await expect(
-      createApiClient(auth)("/courses", {
-        query: { page: 2, status: "PUBLISHED", omitted: undefined },
+      createApiClient(auth)("/users/me", {
+        query: { include: "profile", omitted: undefined },
       }),
-    ).resolves.toEqual({ id: "course-1" });
+    ).resolves.toEqual({ id: "user-1" });
     expect(fetchMock).toHaveBeenCalledWith(
-      new URL(
-        "https://api.example.test/api/v1/courses?page=2&status=PUBLISHED",
-      ),
+      new URL("https://api.example.test/api/v1/users/me?include=profile"),
       expect.objectContaining({ headers: expect.any(Headers) }),
     );
     const [, request] = fetchMock.mock.calls[0] as unknown as [
@@ -63,7 +61,7 @@ describe("authenticated API client", () => {
       vi.fn(() => Promise.resolve(new Response("denied", { status }))),
     );
     await expect(
-      createApiClient(auth)("/courses", { method: "POST" }),
+      createApiClient(auth)("/users/me", { method: "PATCH" }),
     ).rejects.toMatchObject({
       status,
       message: expect.stringContaining(word),
@@ -79,17 +77,17 @@ describe("authenticated API client", () => {
             JSON.stringify({
               success: false,
               message: "Validation failed",
-              errors: [{ field: "title", message: "Required" }],
+              errors: [{ field: "first_name", message: "Required" }],
             }),
             { status: 422 },
           ),
         ),
       ),
     );
-    await expect(createApiClient(auth)("/courses")).rejects.toMatchObject({
+    await expect(createApiClient(auth)("/users/me")).rejects.toMatchObject({
       status: 422,
       message: "Validation failed",
-      errors: [{ field: "title", message: "Required" }],
+      errors: [{ field: "first_name", message: "Required" }],
     });
   });
 
@@ -106,9 +104,9 @@ describe("authenticated API client", () => {
       );
     vi.stubGlobal("fetch", fetchMock);
     await expect(
-      createApiClient(auth)("/courses", {
-        method: "POST",
-        body: { title: "Biology" },
+      createApiClient(auth)("/users/me", {
+        method: "PATCH",
+        body: { first_name: "Ada" },
       }),
     ).resolves.toEqual({ id: "created" });
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -123,7 +121,7 @@ describe("authenticated API client", () => {
       vi.fn(() => Promise.resolve(new Response(null, { status: 204 }))),
     );
     await expect(
-      createApiClient(auth)("/schedules/id", { method: "DELETE" }),
+      createApiClient(auth)("/users/me/sessions/id", { method: "DELETE" }),
     ).resolves.toBeUndefined();
   });
 
@@ -132,7 +130,7 @@ describe("authenticated API client", () => {
       "fetch",
       vi.fn(() => Promise.reject(new TypeError("socket details"))),
     );
-    await expect(createApiClient(auth)("/courses")).rejects.toMatchObject({
+    await expect(createApiClient(auth)("/users/me")).rejects.toMatchObject({
       status: 0,
       message: expect.stringContaining("could not reach"),
     });

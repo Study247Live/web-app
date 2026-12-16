@@ -10,10 +10,10 @@ study247live is a responsive educational SaaS frontend built as a statically exp
 - `AuthProvider` exposes typed identity state and actions; `AuthGuard` delays protected rendering until callback/session processing has settled.
 - Access, refresh, and ID tokens remain in adapter-managed memory. study247live does not put tokens in local/session storage, IndexedDB, application cookies, logs, analytics, or UI.
 - The API client accepts only root-relative resource paths, adds `/api/v1` once, sends requests only to `NEXT_PUBLIC_API_URL`, refreshes before requests, supplies a bearer token, unwraps response envelopes, and retries a `401` once after a successful refresh.
-- Protected application startup calls `/api/v1/users/me`; the returned application, student, and teacher profile IDs remain distinct from the Keycloak subject.
-- Course, enrollment, and schedule traffic is isolated in typed modules under `src/lib/api/`, while client screens provide loading, empty, recoverable-error, pagination, and pending-mutation states.
+- Protected application startup calls `/api/v1/users/me` to load the user's application profile after Keycloak authentication succeeds.
+- This branch intentionally treats every authenticated account as a user. It contains registration, sign-in, session restoration, profile, settings, security, and logout flows only.
 
-Static SPA authentication is operationally simple and works well with Caddy, but JavaScript receives the access token and route guards are UX controls—not authorization boundaries. A server-side BFF could instead use secure, HTTP-only cookies and keep access tokens out of the browser, at the cost of a stateful server, CSRF protections, and more deployment complexity. Every future backend must independently validate JWT signature, issuer, audience, expiration, roles, and resource-level permissions.
+Static SPA authentication is operationally simple and works well with Caddy, but JavaScript receives the access token and route guards are UX controls—not authorization boundaries. A server-side BFF could instead use secure, HTTP-only cookies and keep access tokens out of the browser, at the cost of a stateful server, CSRF protections, and more deployment complexity. Every backend endpoint must independently validate JWT signature, issuer, audience, and expiration.
 
 ## Local development
 
@@ -35,7 +35,7 @@ All `NEXT_PUBLIC_*` values are public and embedded into JavaScript at **build ti
 
 All protected API requests use the current in-memory Keycloak access token. A final `401` clears the local adapter token and displays the session-expired login flow; `403` remains a permission error. API messages for `409` and `422` are shown without exposing raw network exceptions.
 
-The current backend has no teacher directory endpoint. The course screen therefore does not invent a `/teachers` request or accept an application user ID in place of a teacher profile ID. Administrators can view and remove existing course assignments, but assigning a new teacher stays visibly unavailable until the backend can return valid candidate teacher profile IDs.
+The frontend currently integrates only with `/api/v1/users/me` for profile loading and updates. Product features beyond account management are deliberately deferred on this branch.
 
 ## Keycloak client configuration
 
@@ -57,7 +57,7 @@ Create only the public OIDC client; do not recreate or modify the realm, databas
 
 Use exact production origins—no wildcard CORS origins and no broad wildcard redirect hosts. Enable self-registration, email verification, reset-password actions, required actions, MFA policies, federation, and SMTP/Resend only through supported realm administration as required by organizational policy. This frontend needs no administrator credential.
 
-If application roles are needed, add them as realm or `study247live-web` client roles and ensure the access/ID token contains the standard role claims. The stable external user key is `(iss, sub)`, never email.
+The frontend uses `(iss, sub)` as the stable external user key and does not make UI decisions from Keycloak roles on this branch.
 
 ## Authentication flows
 
@@ -86,7 +86,7 @@ npx playwright test e2e/public.spec.ts
 npm run build
 ```
 
-Vitest/React Testing Library uses mocked Keycloak behavior and covers initialization deduplication, guest/authenticated state, guards, return URLs, actions, refresh concurrency, expiry, roles, trusted API origins, retry rules, and errors. Public Playwright tests require no account.
+Vitest/React Testing Library uses mocked Keycloak behavior and covers initialization deduplication, guest/authenticated state, guards, return URLs, actions, refresh concurrency, expiry, trusted API origins, retry rules, and errors. Public Playwright tests require no account.
 
 Live integration tests are opt-in and must use a dedicated disposable test account—not a real user:
 
@@ -199,7 +199,6 @@ If a separate static-serving container is not desired, `npm run build` still pro
 - **Silent SSO not restored:** third-party cookie/storage restrictions can prevent it by design. Explicit sign-in remains supported.
 - **CSP error after deploy:** deploy the generated CSP from the same build as `out/`; never add `unsafe-inline` as a shortcut.
 - **Profile claim missing:** configure supported client scopes/mappers for `profile` and `email`; never query the Admin API from the browser.
-- Assigning a new teacher is intentionally unavailable until the backend exposes a teacher-profile directory. Existing assignments remain visible and removable.
 - Account-console return behavior depends on the deployed Keycloak version and account-console configuration.
 - Client guards cannot protect backend resources. Backend authorization is mandatory.
 - Live authentication is not proven by mocked tests; run the opt-in dedicated-account suite against the configured environment before release.

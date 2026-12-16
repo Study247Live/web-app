@@ -6,7 +6,7 @@ import { __resetConfigForTests } from "@/lib/config";
 const fake = vi.hoisted(() => ({
   authenticated: true,
   token: "access-token",
-  tokenParsed: { sub: "student-1", iss: "http://localhost:8080/realms/oepdev" },
+  tokenParsed: { sub: "user-1", iss: "http://localhost:8080/realms/oepdev" },
   init: vi.fn(() => Promise.resolve(true)),
   updateToken: vi.fn(() => Promise.resolve(true)),
 }));

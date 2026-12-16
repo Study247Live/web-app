@@ -20,17 +20,15 @@ const auth = vi.hoisted(() => ({
     fullName: string;
     emailVerified: boolean;
   } | null,
-  roles: [] as string[],
   error: null,
   login: vi.fn(() => Promise.resolve()),
   register: vi.fn(() => Promise.resolve()),
   logout: vi.fn(() => Promise.resolve()),
   refreshSession: vi.fn(() => Promise.resolve(false)),
   getAccessToken: vi.fn(() => Promise.resolve(null)),
+  handleUnauthorized: vi.fn(),
   changePassword: vi.fn(() => Promise.resolve()),
   manageAccount: vi.fn(() => Promise.resolve()),
-  hasRole: vi.fn(() => false),
-  hasAnyRole: vi.fn(() => false),
 }));
 
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => auth }));
@@ -86,7 +84,7 @@ describe("public authentication navigation", () => {
     auth.isLoading = false;
     auth.status = "authenticated";
     auth.user = {
-      id: "student-1",
+      id: "user-1",
       issuer: "https://auth.study247live.com/realms/study24live",
       username: "ada",
       firstName: "Ada",

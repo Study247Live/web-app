@@ -18,10 +18,10 @@ import { safeReturnPath } from "@/lib/auth/redirects";
 import type {
   AuthContextValue,
   AuthStatus,
+  AuthToken,
   AuthUser,
-  StudyLabsToken,
 } from "@/lib/auth/types";
-import { getPublicConfig, trustedAppOrigin } from "@/lib/config";
+import { trustedAppOrigin } from "@/lib/config";
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -31,33 +31,24 @@ function describeError(error: unknown): string {
     : "Authentication is temporarily unavailable. Please try again.";
 }
 
-function readIdentity(): { user: AuthUser | null; roles: string[] } {
+function readIdentity(): AuthUser | null {
   const keycloak = getKeycloak();
-  const token = keycloak.tokenParsed as StudyLabsToken | undefined;
-  if (!keycloak.authenticated || !token?.sub || !token.iss)
-    return { user: null, roles: [] };
-  const clientId = getPublicConfig().keycloakClientId;
-  const roles = [
-    ...(token.realm_access?.roles ?? []),
-    ...(token.resource_access?.[clientId]?.roles ?? []),
-  ].filter((role, index, all) => all.indexOf(role) === index);
+  const token = keycloak.tokenParsed as AuthToken | undefined;
+  if (!keycloak.authenticated || !token?.sub || !token.iss) return null;
   const fullName =
     token.name ??
     [token.given_name, token.family_name].filter(Boolean).join(" ") ??
     token.preferred_username ??
-    "Student";
+    "User";
   return {
-    user: {
-      id: token.sub,
-      issuer: token.iss,
-      username: token.preferred_username ?? token.sub,
-      firstName: token.given_name,
-      lastName: token.family_name,
-      fullName: fullName || token.preferred_username || "Student",
-      email: token.email,
-      emailVerified: token.email_verified === true,
-    },
-    roles,
+    id: token.sub,
+    issuer: token.iss,
+    username: token.preferred_username ?? token.sub,
+    firstName: token.given_name,
+    lastName: token.family_name,
+    fullName: fullName || token.preferred_username || "User",
+    email: token.email,
+    emailVerified: token.email_verified === true,
   };
 }
 
@@ -69,19 +60,17 @@ function callbackUri(returnTo: string): string {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("initializing");
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [roles, setRoles] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const mounted = useRef(true);
 
   const synchronize = useCallback((nextStatus?: AuthStatus) => {
     if (!mounted.current) return;
     const identity = readIdentity();
-    setUser(identity.user);
-    setRoles(identity.roles);
+    setUser(identity);
     if (nextStatus === "session-expired") setStatus("session-expired");
     else if (nextStatus === "unauthenticated") setStatus("unauthenticated");
-    else setStatus(identity.user ? "authenticated" : "unauthenticated");
-    if (identity.user) setError(null);
+    else setStatus(identity ? "authenticated" : "unauthenticated");
+    if (identity) setError(null);
   }, []);
 
   useEffect(() => {
@@ -215,7 +204,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLoading: status === "initializing",
       status,
       user,
-      roles,
       error,
       login,
       register,
@@ -225,14 +213,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       handleUnauthorized,
       changePassword,
       manageAccount,
-      hasRole: (role) =>
-        roles.some((assigned) => assigned.toUpperCase() === role.toUpperCase()),
-      hasAnyRole: (required) =>
-        required.some((role) =>
-          roles.some(
-            (assigned) => assigned.toUpperCase() === role.toUpperCase(),
-          ),
-        ),
     }),
     [
       changePassword,
@@ -244,7 +224,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       manageAccount,
       refreshSession,
       register,
-      roles,
       status,
       user,
     ],

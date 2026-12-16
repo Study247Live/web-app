@@ -18,7 +18,7 @@ export type AuthStatus =
   | "session-expired"
   | "error";
 
-export interface StudyLabsToken extends KeycloakTokenParsed {
+export interface AuthToken extends KeycloakTokenParsed {
   sub?: string;
   iss?: string;
   preferred_username?: string;
@@ -27,8 +27,6 @@ export interface StudyLabsToken extends KeycloakTokenParsed {
   name?: string;
   email?: string;
   email_verified?: boolean;
-  realm_access?: { roles: string[] };
-  resource_access?: Record<string, { roles: string[] }>;
 }
 
 export interface AuthContextValue {
@@ -37,7 +35,6 @@ export interface AuthContextValue {
   isLoading: boolean;
   status: AuthStatus;
   user: AuthUser | null;
-  roles: string[];
   error: string | null;
   login(returnTo?: string): Promise<void>;
   register(returnTo?: string): Promise<void>;
@@ -47,6 +44,4 @@ export interface AuthContextValue {
   handleUnauthorized?(): void;
   changePassword(): Promise<void>;
   manageAccount(): Promise<void>;
-  hasRole(role: string): boolean;
-  hasAnyRole(roles: string[]): boolean;
 }

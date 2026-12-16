@@ -4,7 +4,6 @@ import type { User } from "@/lib/api/types";
 export interface UpdateProfileRequest {
   first_name?: string;
   last_name?: string;
-  qualifications?: string;
 }
 
 export function getMe(client: ApiClient, signal?: AbortSignal): Promise<User> {

@@ -3,14 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  BookOpen,
-  CalendarDays,
   LayoutDashboard,
   LogOut,
   Menu,
   Settings,
   ShieldCheck,
-  GraduationCap,
   UserRound,
   X,
 } from "lucide-react";
@@ -22,10 +19,8 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 
-const baseNavigation = [
+const navigation = [
   { href: "/dashboard/", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/courses/", label: "Courses", icon: BookOpen },
-  { href: "/schedules/", label: "Schedules", icon: CalendarDays },
   { href: "/profile/", label: "Profile", icon: UserRound },
   { href: "/settings/", label: "Settings", icon: Settings },
   { href: "/settings/security/", label: "Security", icon: ShieldCheck },
@@ -34,14 +29,7 @@ const baseNavigation = [
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const { user, logout, hasRole } = useAuth();
-  const navigation = hasRole("STUDENT")
-    ? [
-        ...baseNavigation.slice(0, 2),
-        { href: "/my-courses/", label: "My courses", icon: GraduationCap },
-        ...baseNavigation.slice(2),
-      ]
-    : baseNavigation;
+  const { user, logout } = useAuth();
   const sidebar = (
     <>
       <div className="flex h-16 items-center justify-between px-5">
@@ -58,7 +46,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
       <nav
         className="flex-1 space-y-1 px-3 py-5"
-        aria-label="Application navigation"
+        aria-label="Account navigation"
       >
         {navigation.map(({ href, label, icon: Icon }) => {
           const active =
@@ -94,6 +82,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
     </>
   );
+
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-slate-200 bg-white lg:flex dark:border-slate-800 dark:bg-slate-900">
@@ -113,21 +102,17 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
       <div className="lg:pl-64">
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-6 dark:border-slate-800 dark:bg-slate-900/90">
-          <div className="flex items-center gap-2">
-            <Button
-              className="lg:hidden"
-              variant="ghost"
-              size="icon"
-              onClick={() => setOpen(true)}
-              aria-label="Open menu"
-            >
-              <Menu />
-            </Button>
-            <div className="hidden items-center gap-2 text-sm text-slate-500 sm:flex">
-              <BookOpen className="size-4" /> Learning workspace
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
+          <Button
+            className="lg:hidden"
+            variant="ghost"
+            size="icon"
+            onClick={() => setOpen(true)}
+            aria-label="Open menu"
+          >
+            <Menu />
+          </Button>
+          <p className="hidden text-sm text-slate-500 lg:block">Your account</p>
+          <div className="ml-auto flex items-center gap-2">
             <ThemeToggle />
             {user && (
               <Link
@@ -142,7 +127,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
           </div>
         </header>
-        <main className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="mx-auto max-w-5xl p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
     </div>
   );

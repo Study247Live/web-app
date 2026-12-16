@@ -16,7 +16,7 @@ test("landing page offers authentication choices", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("guest protected route does not render student data", async ({ page }) => {
+test("guest protected route does not render account data", async ({ page }) => {
   await page.goto("/dashboard/");
   await expect(
     page.getByRole("heading", { name: "Sign in to continue" }),
