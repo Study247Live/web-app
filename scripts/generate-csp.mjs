@@ -47,7 +47,7 @@ const policy = [
   "img-src 'self' data: blob:",
   "font-src 'self'",
   `connect-src 'self' ${keycloakOrigin} ${apiOrigin}`,
-  `frame-src ${keycloakOrigin}`,
+  `frame-src 'self' ${keycloakOrigin}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
   `form-action 'self' ${keycloakOrigin}`,
