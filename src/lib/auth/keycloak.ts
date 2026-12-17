@@ -56,6 +56,13 @@ export function initializeKeycloak(): Promise<boolean> {
   return initialization;
 }
 
+export function reinitializeKeycloak(): Promise<boolean> {
+  keycloak = undefined;
+  initialization = undefined;
+  refresh = undefined;
+  return initializeKeycloak();
+}
+
 export function refreshKeycloakToken(minValidity = 60): Promise<boolean> {
   if (refresh) return refresh;
   const instance = getKeycloak();

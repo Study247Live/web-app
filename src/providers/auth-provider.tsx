@@ -13,6 +13,7 @@ import {
   getKeycloak,
   initializeKeycloak,
   refreshKeycloakToken,
+  reinitializeKeycloak,
 } from "@/lib/auth/keycloak";
 import { safeReturnPath } from "@/lib/auth/redirects";
 import type {
@@ -77,6 +78,52 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     mounted.current = true;
     let interval: ReturnType<typeof setInterval> | undefined;
     let keycloak: ReturnType<typeof getKeycloak> | undefined;
+    let initializationGeneration = 0;
+
+    const clearCallbacks = (instance: ReturnType<typeof getKeycloak>) => {
+      instance.onAuthSuccess = undefined;
+      instance.onAuthRefreshSuccess = undefined;
+      instance.onAuthRefreshError = undefined;
+      instance.onAuthLogout = undefined;
+      instance.onTokenExpired = undefined;
+      instance.onAuthError = undefined;
+    };
+
+    const bindCallbacks = (instance: ReturnType<typeof getKeycloak>) => {
+      if (keycloak && keycloak !== instance) clearCallbacks(keycloak);
+      keycloak = instance;
+      instance.onAuthSuccess = () => synchronize("authenticated");
+      instance.onAuthRefreshSuccess = () => synchronize("authenticated");
+      instance.onAuthRefreshError = () => synchronize("session-expired");
+      instance.onAuthLogout = () => synchronize("unauthenticated");
+      instance.onTokenExpired = () => {
+        void refreshKeycloakToken(30).catch(() =>
+          synchronize("session-expired"),
+        );
+      };
+      instance.onAuthError = () => {
+        if (mounted.current) {
+          setError("The identity provider could not complete authentication.");
+          setStatus("error");
+        }
+      };
+    };
+
+    const settleInitialization = (result: Promise<boolean>) => {
+      const generation = ++initializationGeneration;
+      void result
+        .then((authenticated) => {
+          if (generation === initializationGeneration) {
+            synchronize(authenticated ? "authenticated" : "unauthenticated");
+          }
+        })
+        .catch((reason: unknown) => {
+          if (mounted.current && generation === initializationGeneration) {
+            setError(describeError(reason));
+            setStatus("error");
+          }
+        });
+    };
 
     const refresh = () => {
       if (document.visibilityState !== "hidden") {
@@ -86,36 +133,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    try {
-      keycloak = getKeycloak();
-      keycloak.onAuthSuccess = () => synchronize("authenticated");
-      keycloak.onAuthRefreshSuccess = () => synchronize("authenticated");
-      keycloak.onAuthRefreshError = () => synchronize("session-expired");
-      keycloak.onAuthLogout = () => synchronize("unauthenticated");
-      keycloak.onTokenExpired = () => {
-        void refreshKeycloakToken(30).catch(() =>
-          synchronize("session-expired"),
-        );
-      };
-      keycloak.onAuthError = () => {
-        if (mounted.current) {
-          setError("The identity provider could not complete authentication.");
-          setStatus("error");
-        }
-      };
+    const restoreFromHistory = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      setStatus("initializing");
+      setError(null);
+      try {
+        const result = reinitializeKeycloak();
+        bindCallbacks(getKeycloak());
+        settleInitialization(result);
+      } catch (reason) {
+        setError(describeError(reason));
+        setStatus("error");
+      }
+    };
 
-      void initializeKeycloak()
-        .then((authenticated) =>
-          synchronize(authenticated ? "authenticated" : "unauthenticated"),
-        )
-        .catch((reason: unknown) => {
-          if (mounted.current) {
-            setError(describeError(reason));
-            setStatus("error");
-          }
-        });
+    try {
+      bindCallbacks(getKeycloak());
+      settleInitialization(initializeKeycloak());
       interval = setInterval(refresh, 30_000);
       document.addEventListener("visibilitychange", refresh);
+      window.addEventListener("pageshow", restoreFromHistory);
     } catch (reason) {
       queueMicrotask(() => {
         if (mounted.current) {
@@ -129,14 +166,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       mounted.current = false;
       if (interval) clearInterval(interval);
       document.removeEventListener("visibilitychange", refresh);
-      if (keycloak) {
-        keycloak.onAuthSuccess = undefined;
-        keycloak.onAuthRefreshSuccess = undefined;
-        keycloak.onAuthRefreshError = undefined;
-        keycloak.onAuthLogout = undefined;
-        keycloak.onTokenExpired = undefined;
-        keycloak.onAuthError = undefined;
-      }
+      window.removeEventListener("pageshow", restoreFromHistory);
+      if (keycloak) clearCallbacks(keycloak);
     };
   }, [synchronize]);
 

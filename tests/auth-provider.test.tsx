@@ -17,10 +17,12 @@ const adapter = vi.hoisted(() => ({
   accountManagement: vi.fn(() => Promise.resolve()),
 }));
 const initialize = vi.hoisted(() => vi.fn(() => Promise.resolve(false)));
+const reinitialize = vi.hoisted(() => vi.fn(() => Promise.resolve(false)));
 const refresh = vi.hoisted(() => vi.fn(() => Promise.resolve(false)));
 vi.mock("@/lib/auth/keycloak", () => ({
   getKeycloak: () => adapter,
   initializeKeycloak: initialize,
+  reinitializeKeycloak: reinitialize,
   refreshKeycloakToken: refresh,
 }));
 
@@ -46,6 +48,7 @@ describe("AuthProvider", () => {
     adapter.token = undefined;
     adapter.tokenParsed = undefined;
     initialize.mockReset().mockResolvedValue(false);
+    reinitialize.mockReset().mockResolvedValue(false);
     refresh.mockReset().mockResolvedValue(false);
     vi.clearAllMocks();
   });
@@ -100,6 +103,33 @@ describe("AuthProvider", () => {
     );
     expect(await screen.findByText("unauthenticated")).toBeInTheDocument();
     expect(screen.getByText("guest")).toBeInTheDocument();
+  });
+
+  it("revalidates a stale guest page restored from browser history", async () => {
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+    await screen.findByText("unauthenticated");
+
+    adapter.authenticated = true;
+    adapter.token = "secret";
+    adapter.tokenParsed = {
+      sub: "abc",
+      iss: "issuer",
+      preferred_username: "ada",
+      name: "Ada Lovelace",
+    };
+    reinitialize.mockResolvedValue(true);
+    const pageShow = new Event("pageshow");
+    Object.defineProperty(pageShow, "persisted", { value: true });
+
+    act(() => window.dispatchEvent(pageShow));
+
+    expect(reinitialize).toHaveBeenCalledOnce();
+    expect(await screen.findByText("authenticated")).toBeInTheDocument();
+    expect(screen.getByText("Ada Lovelace")).toBeInTheDocument();
   });
 
   it("delegates login, registration, and logout to Keycloak", async () => {

@@ -22,6 +22,7 @@ import {
   getKeycloak,
   initializeKeycloak,
   refreshKeycloakToken,
+  reinitializeKeycloak,
 } from "@/lib/auth/keycloak";
 
 describe("Keycloak lifecycle", () => {
@@ -67,5 +68,13 @@ describe("Keycloak lifecycle", () => {
   it("deduplicates concurrent token refresh", async () => {
     await Promise.all([refreshKeycloakToken(60), refreshKeycloakToken(30)]);
     expect(fake.updateToken).toHaveBeenCalledOnce();
+  });
+
+  it("creates a fresh adapter when browser history restores stale state", async () => {
+    await initializeKeycloak();
+    await reinitializeKeycloak();
+
+    expect(KeycloakConstructor).toHaveBeenCalledTimes(2);
+    expect(fake.init).toHaveBeenCalledTimes(2);
   });
 });
