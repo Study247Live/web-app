@@ -44,7 +44,7 @@ export function initializeKeycloak(): Promise<boolean> {
       pkceMethod: "S256",
       scope: "openid profile email",
       checkLoginIframe: false,
-      silentCheckSsoRedirectUri: `${origin}/silent-check-sso.html`,
+      silentCheckSsoRedirectUri: `${origin}/silent-check-sso/`,
       silentCheckSsoFallback: false,
       enableLogging: false,
     }),

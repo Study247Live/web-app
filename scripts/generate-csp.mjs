@@ -32,7 +32,7 @@ const matcherOrigin = matcherUrl.origin;
 matcherUrl.protocol = matcherUrl.protocol === "https:" ? "wss:" : "ws:";
 const matcherWebSocketOrigin = matcherUrl.origin;
 const livekitOrigin = new URL(
-  process.env.NEXT_PUBLIC_LIVEKIT_URL ?? "wss://livekit.study247live.com",
+  process.env.NEXT_PUBLIC_LIVEKIT_URL ?? "wss://live.study247live.com",
 ).origin;
 const hashes = new Set();
 for (const file of htmlFiles) {
@@ -69,7 +69,7 @@ const policy = [
 
 await writeFile(
   output,
-  `# Generated from ${htmlFiles.length} exported HTML files; do not hand-edit.\n# Inline scripts: ${hashes.size}\n@normalCsp not path /silent-check-sso.html\nheader @normalCsp Content-Security-Policy "${policy}"\n`,
+  `# Generated from ${htmlFiles.length} exported HTML files; do not hand-edit.\n# Inline scripts: ${hashes.size}\n@normalCsp not path /silent-check-sso.html /silent-check-sso/\nheader @normalCsp Content-Security-Policy "${policy}"\n`,
 );
 console.log(
   `Generated CSP with ${hashes.size} reviewed inline-script hashes from ${relative(process.cwd(), root.pathname)}`,
