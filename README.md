@@ -62,7 +62,7 @@ Create only the public OIDC client; do not recreate or modify the realm, databas
 - Implicit flow: Off
 - Valid redirect URIs:
   - `https://app.study247live.com/auth/callback/*`
-  - `https://app.study247live.com/silent-check-sso.html`
+  - `https://app.study247live.com/silent-check-sso/`
 - Valid post-logout redirect URIs: `https://app.study247live.com/`
 - Web origins: `https://app.study247live.com`
 - Root/Home URL: `https://app.study247live.com/`
@@ -77,7 +77,7 @@ The frontend uses `(iss, sub)` as the stable external user key and does not make
 1. **Registration:** `/register/` invokes `keycloak.register()` and returns through `/auth/callback/`.
 2. **Email verification:** Keycloak sends and validates the Resend-backed action email; the frontend displays the resulting standard claim.
 3. **Sign in / SSO:** `/login/` invokes hosted login. `check-sso` restores an existing session without forcing guests away from the landing page.
-4. **Silent restoration:** `/silent-check-sso.html` posts its callback URL only to its exact current origin. Browser privacy restrictions may block third-party silent SSO; guests remain signed out and can explicitly sign in without a loop.
+4. **Silent restoration:** `/silent-check-sso/` posts its callback URL only to its exact current origin. Browser privacy restrictions may block third-party silent SSO; guests remain signed out and can explicitly sign in without a loop.
 5. **Refresh:** the adapter refreshes in the background and before authenticated requests; concurrent refreshes share one promise.
 6. **Expired session:** a failed expiry refresh enters a visible session-expired state and invites reauthentication.
 7. **Recovery:** `/forgot-password/` opens hosted login with clear instructions to choose Keycloak's supported “Forgot password?” flow. No unsupported recovery endpoint is invented.
@@ -190,7 +190,7 @@ docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile
 docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
 ```
 
-Verify `https://app.study247live.com/`, `/dashboard/`, `/silent-check-sso.html`, and a missing `.js` path. The missing asset must return 404 rather than the landing page.
+Verify `https://app.study247live.com/`, `/dashboard/`, `/silent-check-sso/`, and a missing `.js` path. The missing asset must return 404 rather than the landing page.
 
 ### Rollback
 

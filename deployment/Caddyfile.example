@@ -13,7 +13,7 @@ app.study247live.com {
 	}
 
 	# This one same-origin document must be frameable for Keycloak silent check-sso.
-	@silent path /silent-check-sso.html
+	@silent path /silent-check-sso.html /silent-check-sso/
 	header @silent Content-Security-Policy "default-src 'none'; script-src 'self'; connect-src 'none'; img-src 'none'; style-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
 	header @silent Cache-Control "no-store, max-age=0"
 
@@ -25,7 +25,7 @@ app.study247live.com {
 
 	@html {
 		path *.html */
-		not path /silent-check-sso.html /auth/callback/* /auth/error/* /login/* /register/* /forgot-password/*
+		not path /silent-check-sso.html /silent-check-sso/ /auth/callback/* /auth/error/* /login/* /register/* /forgot-password/*
 	}
 	header @html Cache-Control "no-cache, must-revalidate"
 

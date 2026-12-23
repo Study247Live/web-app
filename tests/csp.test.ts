@@ -8,7 +8,7 @@ describe("generated Content Security Policy", () => {
     expect(policy).toContain("frame-src 'self' https://auth.study247live.com");
     expect(policy).toContain("https://api-me.study247live.com");
     expect(policy).toContain("wss://api-me.study247live.com");
-    expect(policy).toContain("wss://livekit.study247live.com");
+    expect(policy).toContain("wss://live.study247live.com");
     expect(policy).toContain("style-src 'self'");
     expect(policy).toContain("style-src-attr 'unsafe-inline'");
     expect(policy).not.toContain("script-src 'self' 'unsafe-inline'");
