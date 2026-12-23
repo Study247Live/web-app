@@ -6,5 +6,11 @@ describe("generated Content Security Policy", () => {
     const policy = await readFile("deployment/csp.generated.conf", "utf8");
 
     expect(policy).toContain("frame-src 'self' https://auth.study247live.com");
+    expect(policy).toContain("https://api-me.study247live.com");
+    expect(policy).toContain("wss://api-me.study247live.com");
+    expect(policy).toContain("wss://livekit.study247live.com");
+    expect(policy).toContain("style-src 'self'");
+    expect(policy).toContain("style-src-attr 'unsafe-inline'");
+    expect(policy).not.toContain("script-src 'self' 'unsafe-inline'");
   });
 });

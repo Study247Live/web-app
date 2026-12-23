@@ -52,6 +52,27 @@ describe("authenticated API client", () => {
     ).rejects.toThrow("root-relative");
   });
 
+  it("allows public requests without attaching an access token", async () => {
+    auth.getAccessToken.mockResolvedValueOnce(null);
+    const fetchMock = vi.fn(() =>
+      Promise.resolve(
+        new Response(envelope({ id: "public-user" }), { status: 200 }),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      createApiClient(auth)("/users/public-user", {
+        authentication: "optional",
+      }),
+    ).resolves.toEqual({ id: "public-user" });
+
+    const calls = fetchMock.mock.calls as unknown as Array<[URL, RequestInit]>;
+    const headers = calls[0]?.[1].headers as Headers;
+    expect(headers.has("Authorization")).toBe(false);
+    expect(auth.handleUnauthorized).not.toHaveBeenCalled();
+  });
+
   it.each([
     [401, "session"],
     [403, "permission"],
@@ -109,6 +130,7 @@ describe("authenticated API client", () => {
         body: { first_name: "Ada" },
       }),
     ).resolves.toEqual({ id: "created" });
+    expect(auth.refreshSession).toHaveBeenCalledWith(-1);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     const secondHeaders = (fetchMock.mock.calls[1]?.[1] as RequestInit)
       .headers as Headers;

@@ -9,6 +9,8 @@ import {
   Settings,
   ShieldCheck,
   UserRound,
+  UsersRound,
+  Video,
   X,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -21,6 +23,8 @@ import { cn } from "@/lib/utils";
 
 const navigation = [
   { href: "/dashboard/", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/finder/", label: "Find a partner", icon: UsersRound },
+  { href: "/room/", label: "Study room", icon: Video },
   { href: "/profile/", label: "Profile", icon: UserRound },
   { href: "/settings/", label: "Settings", icon: Settings },
   { href: "/settings/security/", label: "Security", icon: ShieldCheck },

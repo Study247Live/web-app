@@ -17,10 +17,13 @@
     "csp:generate": "node scripts/generate-csp.mjs"
   },
   "dependencies": {
+    "@livekit/components-react": "^2.9.26",
+    "@livekit/components-styles": "^1.2.0",
     "@radix-ui/react-slot": "1.2.4",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "keycloak-js": "26.2.5",
+    "livekit-client": "^2.26.3",
     "lucide-react": "0.468.0",
     "next": "16.5.1",
     "next-themes": "0.4.6",

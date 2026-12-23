@@ -25,6 +25,15 @@ const keycloakOrigin = new URL(
 const apiOrigin = new URL(
   process.env.NEXT_PUBLIC_API_URL ?? "https://api.study247live.com",
 ).origin;
+const matcherUrl = new URL(
+  process.env.NEXT_PUBLIC_MATCHER_URL ?? "https://api-me.study247live.com",
+);
+const matcherOrigin = matcherUrl.origin;
+matcherUrl.protocol = matcherUrl.protocol === "https:" ? "wss:" : "ws:";
+const matcherWebSocketOrigin = matcherUrl.origin;
+const livekitOrigin = new URL(
+  process.env.NEXT_PUBLIC_LIVEKIT_URL ?? "wss://livekit.study247live.com",
+).origin;
 const hashes = new Set();
 for (const file of htmlFiles) {
   const html = await readFile(file, "utf8");
@@ -44,9 +53,11 @@ const policy = [
   "default-src 'self'",
   `script-src ${scriptSource}`,
   "style-src 'self'",
+  "style-src-attr 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  `connect-src 'self' ${keycloakOrigin} ${apiOrigin}`,
+  `connect-src 'self' ${keycloakOrigin} ${apiOrigin} ${matcherOrigin} ${matcherWebSocketOrigin} ${livekitOrigin}`,
+  "media-src 'self' blob:",
   `frame-src 'self' ${keycloakOrigin}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",

@@ -2,10 +2,12 @@
 
 import { useState, type FormEvent } from "react";
 import { ExternalLink, UserRound } from "lucide-react";
+import { FollowCounts } from "@/components/follows/follow-counts";
+import { FollowList } from "@/components/follows/follow-list";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input, Label } from "@/components/ui/form-controls";
+import { Input, Label, Textarea } from "@/components/ui/form-controls";
 import { useApiClient } from "@/hooks/use-api-client";
 import { useAuth } from "@/hooks/use-auth";
 import { ApiError } from "@/lib/api/client";
@@ -19,6 +21,9 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [followList, setFollowList] = useState<
+    "followers" | "following" | null
+  >(null);
   const fullName =
     `${user.first_name} ${user.last_name}`.trim() ||
     auth.user?.fullName ||
@@ -31,10 +36,27 @@ export default function ProfilePage() {
     setError(null);
     setMessage(null);
     try {
-      const updated = await updateMe(client, {
-        first_name: String(form.get("first_name") ?? "").trim(),
-        last_name: String(form.get("last_name") ?? "").trim(),
-      });
+      const firstName = String(form.get("first_name") ?? "").trim();
+      const lastName = String(form.get("last_name") ?? "").trim();
+      const qualifications = String(form.get("qualifications") ?? "").trim();
+      const changes: {
+        first_name?: string;
+        last_name?: string;
+        qualifications?: string;
+      } = {};
+      if (firstName !== user.first_name) changes.first_name = firstName;
+      if (lastName !== user.last_name) changes.last_name = lastName;
+      if (
+        user.teacher_profile &&
+        qualifications !== (user.teacher_profile.qualifications ?? "")
+      ) {
+        changes.qualifications = qualifications;
+      }
+      if (Object.keys(changes).length === 0) {
+        setMessage("Your profile is already up to date.");
+        return;
+      }
+      const updated = await updateMe(client, changes);
       setUser(updated);
       setMessage("Profile saved successfully.");
     } catch (reason) {
@@ -62,6 +84,11 @@ export default function ProfilePage() {
           <Avatar name={fullName} className="mx-auto size-20 text-2xl" />
           <h2 className="mt-4 text-xl font-bold">{fullName}</h2>
           <p className="mt-1 text-sm text-slate-500">{user.email}</p>
+          <FollowCounts
+            followers={user.followers_count}
+            following={user.following_count}
+            onSelect={setFollowList}
+          />
           <div className="mt-5 rounded-xl bg-slate-50 p-3 text-left text-sm dark:bg-slate-800">
             <p className="text-xs font-semibold text-slate-500 uppercase">
               Account status
@@ -120,12 +147,29 @@ export default function ProfilePage() {
                 />
               </Label>
             </div>
+            {user.teacher_profile && (
+              <Label>
+                Qualifications
+                <Textarea
+                  name="qualifications"
+                  defaultValue={user.teacher_profile.qualifications ?? ""}
+                  maxLength={2000}
+                />
+              </Label>
+            )}
             <Button className="justify-self-start" disabled={saving}>
               {saving ? "Saving…" : "Save profile"}
             </Button>
           </form>
         </Card>
       </div>
+      {followList && (
+        <FollowList
+          userId={user.id}
+          relationship={followList}
+          onClose={() => setFollowList(null)}
+        />
+      )}
     </div>
   );
 }

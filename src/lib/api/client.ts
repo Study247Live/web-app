@@ -30,6 +30,7 @@ type QueryValue = string | number | boolean | null | undefined;
 export interface ApiRequestOptions extends Omit<RequestInit, "body"> {
   body?: BodyInit | object | null;
   query?: object;
+  authentication?: "required" | "optional";
 }
 
 export type ApiClient = <T>(
@@ -117,16 +118,16 @@ export function createApiClient(
     path: string,
     options: ApiRequestOptions = {},
   ): Promise<T> {
-    const { query, ...fetchOptions } = options;
+    const { authentication = "required", query, ...fetchOptions } = options;
     const url = trustedUrl(path, query);
     const token = await auth.getAccessToken();
-    if (!token) {
+    if (!token && authentication === "required") {
       auth.handleUnauthorized?.();
       throw new ApiError("Authentication is required", 401);
     }
 
     const headers = new Headers(options.headers);
-    headers.set("Authorization", `Bearer ${token}`);
+    if (token) headers.set("Authorization", `Bearer ${token}`);
     headers.set("Accept", "application/json");
     let body = options.body as BodyInit | null | undefined;
     if (isJsonRecord(body)) {
@@ -138,7 +139,7 @@ export function createApiClient(
     let response: Response;
     try {
       response = await fetch(url, requestInit);
-      if (response.status === 401 && (await auth.refreshSession(0))) {
+      if (token && response.status === 401 && (await auth.refreshSession(-1))) {
         const replacement = await auth.getAccessToken();
         if (replacement) {
           headers.set("Authorization", `Bearer ${replacement}`);
@@ -160,7 +161,7 @@ export function createApiClient(
     const responseBody = await parseBody(response);
     const envelope = asEnvelope(responseBody);
     if (!response.ok || !envelope?.success) {
-      if (response.status === 401) auth.handleUnauthorized?.();
+      if (response.status === 401 && token) auth.handleUnauthorized?.();
       throw new ApiError(
         envelope?.message || fallbackMessage(response.status),
         response.status,

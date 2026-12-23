@@ -10,11 +10,13 @@ RUN npm ci
 COPY . .
 
 ARG NEXT_PUBLIC_APP_NAME="study247live"
-ARG NEXT_PUBLIC_APP_URL="https://study247live.com"
+ARG NEXT_PUBLIC_APP_URL="https://app.study247live.com"
 ARG NEXT_PUBLIC_KEYCLOAK_URL="https://auth.study247live.com"
 ARG NEXT_PUBLIC_KEYCLOAK_REALM="study24live"
 ARG NEXT_PUBLIC_KEYCLOAK_CLIENT_ID="study247live-web"
 ARG NEXT_PUBLIC_API_URL="https://api.study247live.com"
+ARG NEXT_PUBLIC_MATCHER_URL="https://api-me.study247live.com"
+ARG NEXT_PUBLIC_LIVEKIT_URL
 
 ENV NEXT_TELEMETRY_DISABLED=1 \
     NEXT_PUBLIC_APP_NAME=${NEXT_PUBLIC_APP_NAME} \
@@ -22,20 +24,24 @@ ENV NEXT_TELEMETRY_DISABLED=1 \
     NEXT_PUBLIC_KEYCLOAK_URL=${NEXT_PUBLIC_KEYCLOAK_URL} \
     NEXT_PUBLIC_KEYCLOAK_REALM=${NEXT_PUBLIC_KEYCLOAK_REALM} \
     NEXT_PUBLIC_KEYCLOAK_CLIENT_ID=${NEXT_PUBLIC_KEYCLOAK_CLIENT_ID} \
-    NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+    NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
+    NEXT_PUBLIC_MATCHER_URL=${NEXT_PUBLIC_MATCHER_URL} \
+    NEXT_PUBLIC_LIVEKIT_URL=${NEXT_PUBLIC_LIVEKIT_URL}
 
 RUN test -n "$NEXT_PUBLIC_APP_URL" \
     && test -n "$NEXT_PUBLIC_KEYCLOAK_URL" \
     && test -n "$NEXT_PUBLIC_KEYCLOAK_REALM" \
     && test -n "$NEXT_PUBLIC_KEYCLOAK_CLIENT_ID" \
     && test -n "$NEXT_PUBLIC_API_URL" \
+    && test -n "$NEXT_PUBLIC_MATCHER_URL" \
+    && test -n "$NEXT_PUBLIC_LIVEKIT_URL" \
     && npm run build
 
 FROM caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 AS runtime
 
 LABEL org.opencontainers.image.title="study247live" \
       org.opencontainers.image.description="study247live static frontend" \
-      org.opencontainers.image.url="https://study247live.com"
+      org.opencontainers.image.url="https://app.study247live.com"
 
 RUN addgroup -S -g 1000 caddy \
     && adduser -S -D -H -u 1000 -G caddy caddy \

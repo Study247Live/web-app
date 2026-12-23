@@ -3,15 +3,16 @@ import type { ReactNode } from "react";
 import { AuthProvider } from "@/providers/auth-provider";
 import { ThemeProvider } from "@/providers/theme-provider";
 import "./globals.css";
+import "@livekit/components-styles";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://study247live.com"),
+  metadataBase: new URL("https://app.study247live.com"),
   title: { default: "study247live", template: "%s | study247live" },
   description: "Learn, practice, and make progress—anytime, anywhere.",
   applicationName: "study247live",
   openGraph: {
     type: "website",
-    url: "https://study247live.com",
+    url: "https://app.study247live.com",
     siteName: "study247live",
     title: "study247live",
     description: "Learn, practice, and make progress—anytime, anywhere.",
